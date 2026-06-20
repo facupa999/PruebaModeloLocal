@@ -1,0 +1,75 @@
+# =============================================================================
+# NEUROIMAGING PLATFORM - REQUIREMENTS
+# =============================================================================
+
+# =============================================================================
+# CORE FRAMEWORK
+# =============================================================================
+fastapi==0.109.0              # ASYNC Web framework
+uvicorn[standard]==0.27.0     # ASYNC server with ASGI support
+python-multipart==0.0.6       # File upload support
+pydantic==2.5.3               # Data validation
+pydantic-settings==2.1.0      # Settings management
+pydantic[email]==2.5.3        # Email validation
+
+# =============================================================================
+# DATABASE & MIGRATIONS
+# =============================================================================
+sqlalchemy==2.0.25            # ORM (ASYNC)
+asyncpg==0.29.0               # PostgreSQL ASYNC driver
+psycopg2-binary==2.9.9        # PostgreSQL sync driver
+alembic==1.13.1               # Database migrations
+
+# =============================================================================
+# REDIS & CELERY (ASYNC TASKS)
+# =============================================================================
+redis==5.0.1                  # In-memory data store
+celery==5.3.4                 # Distributed task queue
+flower==2.0.1                 # Celery monitoring UI
+redis-py==5.0.1               # Redis Python client
+
+# =============================================================================
+# SECURITY & AUTHENTICATION
+# =============================================================================
+python-jose[cryptography]==3.3.0  # JWT tokens
+passlib[bcrypt]==1.7.4            # Password hashing
+bcrypt==4.0.1                     # Password hashing library
+python-jose[cryptography]==3.3.0  # JWT tokens
+
+# =============================================================================
+# IMAGE PROCESSING (NEUROIMAGING)
+# =============================================================================
+nibabel==5.2.0                 # Neuroimaging data I/O
+SimpleITK==2.2.2               # Medical image processing
+numpy==1.26.2                  # Numerical computing
+scikit-image==0.22.0           # Image processing
+opencv-python==4.9.0.80        # Computer vision
+pillow==10.2.0                 # Image processing
+scipy==1.11.4                  # Scientific computing
+
+# =============================================================================
+# FILE STORAGE
+# =============================================================================
+boto3==1.34.34                 # AWS SDK (for S3 if needed)
+python-multipart==0.0.6        # File upload support
+
+# =============================================================================
+# UTILITIES
+# =============================================================================
+python-dotenv==1.0.0           # Environment variables
+structlog==24.1.0              # Structured logging
+structlog-standard==0.1.2      # Standard formatter
+aiofiles==23.2.1               # ASYNC file operations
+httpx==0.26.0                  # ASYNC HTTP client
+
+# =============================================================================
+# TESTING
+# =============================================================================
+pytest==7.4.4                  # Testing framework
+pytest-asyncio==0.23.3        # ASYNC testing support
+pytest-cov==4.1.0             # Code coverage
+pytest-xdist==3.5.0           # Parallel testing
+factory-boy==3.3.0            # Test fixtures
+faker==21.0.0                 # Test data generation
+httpx==0.26.0                 # Test client
+pytest-mock==3.12.0          # Mocking support

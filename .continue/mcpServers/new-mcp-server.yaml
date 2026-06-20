@@ -1,0 +1,17 @@
+name: New MCP server
+version: 0.0.1
+schema: v1
+mcpServers:
+  - name: filesystem
+    command: npx
+    args:
+      - -y
+      - @modelcontextprotocol/server-filesystem
+      - C:\repos\model-context-protocol\server-filesystem
+    env:
+      - name: MCP_SERVER_FILESYSTEM_ROOT_DIR
+        value: C:\repos\model-context-protocol\server-filesystem\data
+      - name: MCP_SERVER_FILESYSTEM_PORT
+        value: "8001"
+    healthCheck:
+      type: http

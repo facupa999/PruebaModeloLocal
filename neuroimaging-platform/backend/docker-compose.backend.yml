@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # Backend
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: neuroimaging_backend
+    environment:
+      - DATABASE_URL=postgresql://neuroimaging_user:neuroimaging_password@neuroimaging_postgres:5432/neuroimaging
+      - DATABASE_ASYNC_URL=postgresql+asyncpg://neuroimaging_user:neuroimaging_password@neuroimaging_postgres:5432/neuroimaging
+      - REDIS_URL=redis://neuroimaging_redis:6379/0
+      - REDIS_URL_ASYNC=redis://neuroimaging_redis:6379/0
+      - CELERY_BROKER_URL=redis://neuroimaging_redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://neuroimaging_redis:6379/0
+      - SECRET_KEY=your-secret-key-here
+      - FILES_STORAGE_PATH=/app/uploads
+      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
+    volumes:
+      - ../backend:/app
+      - uploads:/app/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      neuroimaging_postgres:
+        condition: service_healthy
+      neuroimaging_redis:
+        condition: service_healthy
+    networks:
+      - bridge
+    restart: unless-stopped
+
+  # Celery Worker
+  celery-worker:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: neuroimaging_celery_worker
+    command: celery -A app.tasks worker --loglevel=info --concurrency=4
+    environment:
+      - DATABASE_URL=postgresql://neuroimaging_user:neuroimaging_password@neuroimaging_postgres:5432/neuroimaging
+      - REDIS_URL=redis://neuroimaging_redis:6379/0
+      - CELERY_BROKER_URL=redis://neuroimaging_redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://neuroimaging_redis:6379/0
+    depends_on:
+      neuroimaging_backend:
+        condition: service_healthy
+      neuroimaging_redis:
+        condition: service_healthy
+    networks:
+      - bridge
+    restart: unless-stopped
+
+volumes:
+  uploads:
+
+networks:
+  bridge:
+    driver: bridge

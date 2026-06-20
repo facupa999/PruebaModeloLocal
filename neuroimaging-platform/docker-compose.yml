@@ -1,0 +1,135 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: neuroimaging_postgres
+    environment:
+      POSTGRES_DB: neuroimaging
+      POSTGRES_USER: ${DATABASE_USER:-neuroimaging}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-neuroimaging_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-neuroimaging}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bridge
+    restart: unless-stopped
+
+  # Redis Cache & Message Broker
+  redis:
+    image: redis:7-alpine
+    container_name: neuroimaging_redis
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bridge
+    restart: unless-stopped
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: neuroimaging_backend
+    environment:
+      - APP_NAME=NeuroImaging Platform
+      - APP_ENV=development
+      - APP_DEBUG=True
+      - DATABASE_URL=postgresql://${DATABASE_USER:-neuroimaging}:${DATABASE_PASSWORD:-neuroimaging_pass}@postgres:5432/neuroimaging
+      - DATABASE_ASYNC_URL=postgresql+asyncpg://${DATABASE_USER:-neuroimaging}:${DATABASE_PASSWORD:-neuroimaging_pass}@postgres:5432/neuroimaging
+      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL_SYNC=redis://redis:6379/0
+      - REDIS_URL_ASYNC=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-(dev-key-change-in-production)}
+      - ACCESS_TOKEN_EXPIRE_MINUTES=15
+      - REFRESH_TOKEN_EXPIRE_DAYS=7
+      - FILES_STORAGE_PATH=/app/uploads
+      - FILES_MAX_SIZE_MB=500
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./backend:/app
+      - uploads:/app/uploads
+    ports:
+      - "${SERVER_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - bridge
+    restart: unless-stopped
+
+  # Celery Worker
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: neuroimaging_celery_worker
+    command: celery -A app.tasks worker --loglevel=info -c 4 -Q default
+    environment:
+      - DATABASE_URL=postgresql://${DATABASE_USER:-neuroimaging}:${DATABASE_PASSWORD:-neuroimaging_pass}@postgres:5432/neuroimaging
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - LOG_LEVEL=INFO
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - bridge
+    restart: unless-stopped
+
+  # Celery Beat (for scheduled tasks)
+  celery-beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: neuroimaging_celery_beat
+    command: celery -A app.tasks beat --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql://${DATABASE_USER:-neuroimaging}:${DATABASE_PASSWORD:-neuroimaging_pass}@postgres:5432/neuroimaging
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - LOG_LEVEL=INFO
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - bridge
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  uploads:
+    driver: local
+
+networks:
+  bridge:
+    driver: bridge
